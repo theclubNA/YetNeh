@@ -105,6 +105,7 @@ class YetNehViewModel(
                         name = saved.groupName,
                         inviteCode = saved.inviteCode,
                     ),
+                    hasJoinedCrew = signedIn && saved.inviteCode != "YET-429",
                     onboardingDismissed = saved.onboardingDismissed,
                     mapThemeMode = saved.mapThemeMode,
                     languageMode = saved.languageMode,
@@ -862,7 +863,7 @@ class YetNehViewModel(
         _uiState.update { it.copy(showInviteCodePrompt = true) }
     }
 
-    fun dismissInviteCodePrompt() {
+    fun markInviteCodeHandled() {
         _uiState.update { it.copy(showInviteCodePrompt = false) }
     }
 
@@ -928,6 +929,7 @@ class YetNehViewModel(
         _uiState.update {
             it.copy(
                 group = FriendGroup(id = "grp_${cleanCode.lowercase()}", name = cleanName, inviteCode = cleanCode),
+                hasJoinedCrew = true,
                 toastMessage = "Switched to $cleanName ($cleanCode)",
             )
         }

@@ -4,9 +4,6 @@ import android.content.ClipData
 import android.content.Intent
 import android.location.Geocoder
 import android.net.Uri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.util.Locale
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -34,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yetneh.app.BuildConfig
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.yetneh.app.model.*
 import com.yetneh.app.ui.AppStrings
 import com.yetneh.app.ui.theme.*
@@ -85,7 +85,7 @@ fun YetNehScreen(
     onCreateMeetPinAt: (String, String, Double, Double) -> Unit,
     onClearLongPressedLatLng: () -> Unit,
     onShowInviteCodePrompt: () -> Unit,
-    onDismissInviteCodePrompt: () -> Unit,
+    onMarkInviteCodeHandled: () -> Unit,
     onJoinInviteCode: (String) -> Unit,
     onCreateCrew: (String, String) -> Unit,
 ) {
@@ -154,116 +154,163 @@ fun YetNehScreen(
                         )
                     }
                 }
-                AnimatedContent(
-                    targetState = state.currentTab,
-                    transitionSpec = {
-                        (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { if (targetState.ordinal > initialState.ordinal) 48 else -48 })
-                            .togetherWith(fadeOut(tween(150)))
-                    },
-                    label = "tabTransition",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f),
-                ) { tab ->
-                when (tab) {
-                    AppTab.MAP -> MapTabContent(
-                        state = state,
-                        showMeetCard = showMeetCard,
-                        onSetShowMeetCard = { showMeetCard = it },
-                        onOpenGhostSheet = { showGhostSheet = true },
-                        onOpenCheckIn = { showCheckInDialog = true },
-                        onOpenMeetDialog = { showMeetDialog = true },
-                        onOpenGroupDialog = { showGroupDialog = true },
-                        onToggleGhostMode = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onToggleGhostMode()
-                        },
-                        onStopLiveShare = onStopLiveShare,
-                        onSelectFriend = onSelectFriend,
-                        onPingFriend = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onPingFriend(it)
-                        },
-                        onMessageFriend = onMessageFriend,
-                        onDirections = { friend ->
-                            val uri = Uri.parse("google.navigation:q=${friend.latitude},${friend.longitude}")
-                            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                                setPackage("com.google.android.apps.maps")
-                            }
-                            runCatching { context.startActivity(intent) }.onFailure {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://maps.google.com/?q=${friend.latitude},${friend.longitude}"),
-                                    )
+
+                // Gate all tabs behind having joined a crew
+                if (state.isSignedIn && !state.hasJoinedCrew) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier
+                                .padding(horizontal = 32.dp)
+                                .defaultMinSize(300.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Groups,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(48.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
+                                Text(
+                                    text = "Join a Crew",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "You need an invite code to see your crew's live map and chat. Ask a friend for their code, or create your own crew.",
+                                    fontSize = 13.sp,
+                                    color = MutedText,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    lineHeight = 20.sp,
+                                )
+                                Spacer(Modifier.height(8.dp))
                             }
+                        }
+                    }
+                } else {
+                    AnimatedContent(
+                        targetState = state.currentTab,
+                        transitionSpec = {
+                            (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { if (targetState.ordinal > initialState.ordinal) 48 else -48 })
+                                .togetherWith(fadeOut(tween(150)))
                         },
-                        onToggleArrival = onToggleArrivalAlert,
-                        onUpdateMeetRsvp = onUpdateMeetRsvp,
-                        onClearMeetPin = {
-                            showMeetCard = false
-                            onClearMeetPin()
-                        },
-                        onRecenter = onRecenter,
-                        onFitAll = onFitAll,
-                        onRequestLocation = onRequestLocation,
-                        onCheckIn = { note, emoji, duration ->
-                            onCheckIn(note, emoji, duration)
-                            showCheckInDialog = false
-                        },
-                        onMapLongClick = { lat, lng ->
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onMapLongClick(lat, lng)
-                            showMeetDialog = true
-                        },
-                    )
+                        label = "tabTransition",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                    ) { tab ->
+                        when (tab) {
+                            AppTab.MAP -> MapTabContent(
+                                state = state,
+                                showMeetCard = showMeetCard,
+                                onSetShowMeetCard = { showMeetCard = it },
+                                onOpenGhostSheet = { showGhostSheet = true },
+                                onOpenCheckIn = { showCheckInDialog = true },
+                                onOpenMeetDialog = { showMeetDialog = true },
+                                onOpenGroupDialog = { showGroupDialog = true },
+                                onToggleGhostMode = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onToggleGhostMode()
+                                },
+                                onStopLiveShare = onStopLiveShare,
+                                onSelectFriend = onSelectFriend,
+                                onPingFriend = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onPingFriend(it)
+                                },
+                                onMessageFriend = onMessageFriend,
+                                onDirections = { friend ->
+                                    val uri = Uri.parse("google.navigation:q=${friend.latitude},${friend.longitude}")
+                                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                                        setPackage("com.google.android.apps.maps")
+                                    }
+                                    runCatching { context.startActivity(intent) }.onFailure {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://maps.google.com/?q=${friend.latitude},${friend.longitude}"),
+                                            )
+                                        )
+                                    }
+                                },
+                                onToggleArrival = onToggleArrivalAlert,
+                                onUpdateMeetRsvp = onUpdateMeetRsvp,
+                                onClearMeetPin = {
+                                    showMeetCard = false
+                                    onClearMeetPin()
+                                },
+                                onRecenter = onRecenter,
+                                onFitAll = onFitAll,
+                                onRequestLocation = onRequestLocation,
+                                onCheckIn = { note, emoji, duration ->
+                                    onCheckIn(note, emoji, duration)
+                                    showCheckInDialog = false
+                                },
+                                onMapLongClick = { lat, lng ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onMapLongClick(lat, lng)
+                                    showMeetDialog = true
+                                },
+                            )
 
-                    AppTab.CHAT -> ChatScreen(
-                        state = state,
-                        onSendMessage = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSendChatMessage(it)
-                        },
-                        onShareLocation = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onShareLocationInChat()
-                        },
-                        onRetryFailed = onRetryFailedMessages,
-                        onJumpToMap = onJumpToMapFromChat,
-                        onToggleReaction = { messageId, emoji ->
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onToggleReaction(messageId, emoji)
-                        },
-                    )
+                            AppTab.CHAT -> ChatScreen(
+                                state = state,
+                                onSendMessage = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSendChatMessage(it)
+                                },
+                                onShareLocation = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onShareLocationInChat()
+                                },
+                                onRetryFailed = onRetryFailedMessages,
+                                onJumpToMap = onJumpToMapFromChat,
+                                onToggleReaction = { messageId, emoji ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onToggleReaction(messageId, emoji)
+                                },
+                            )
 
-                    AppTab.CREW -> CrewScreen(
-                        state = state,
-                        onSwitchGroup = onSwitchGroup,
-                        onPingFriend = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onPingFriend(it)
-                        },
-                        onMessageFriend = onMessageFriend,
-                        onLocateFriend = { friend ->
-                            onSelectFriend(friend.id)
-                            onSelectTab(AppTab.MAP)
-                        },
-                    )
+                            AppTab.CREW -> CrewScreen(
+                                state = state,
+                                onSwitchGroup = onSwitchGroup,
+                                onPingFriend = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onPingFriend(it)
+                                },
+                                onMessageFriend = onMessageFriend,
+                                onLocateFriend = { friend ->
+                                    onSelectFriend(friend.id)
+                                    onSelectTab(AppTab.MAP)
+                                },
+                            )
 
-                    AppTab.SETTINGS -> SettingsScreen(
-                        state = state,
-                        onUpdateName = onUpdateProfileName,
-                        onToggleGhostMode = onToggleGhostMode,
-                        onToggleFuzzy = onToggleFuzzy,
-                        onToggleMutual = onToggleMutual,
-                        onSetMapTheme = onSetMapThemeMode,
-                        onSetLanguage = onSetLanguageMode,
-                        onSetNotifications = onSetNotifications,
-                        onSignOut = onSignOut,
-                        onOpenPrivacyDashboard = onOpenPrivacyDashboard,
-                    )
-                }
+                            AppTab.SETTINGS -> SettingsScreen(
+                                state = state,
+                                onUpdateName = onUpdateProfileName,
+                                onToggleGhostMode = onToggleGhostMode,
+                                onToggleFuzzy = onToggleFuzzy,
+                                onToggleMutual = onToggleMutual,
+                                onSetMapTheme = onSetMapThemeMode,
+                                onSetLanguage = onSetLanguageMode,
+                                onSetNotifications = onSetNotifications,
+                                onSignOut = onSignOut,
+                                onOpenPrivacyDashboard = onOpenPrivacyDashboard,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -422,15 +469,15 @@ fun YetNehScreen(
 
     if (state.showInviteCodePrompt) {
         InviteCodeDialog(
-            onDismiss = onDismissInviteCodePrompt,
             onJoinCode = { code ->
-                onDismissInviteCodePrompt()
+                onMarkInviteCodeHandled()
                 onJoinInviteCode(code)
             },
             onCreateCrew = { name, code ->
-                onDismissInviteCodePrompt()
+                onMarkInviteCodeHandled()
                 onCreateCrew(name, code)
             },
+            onDismiss = { /* cannot dismiss until they join or create */ },
         )
     }
 }

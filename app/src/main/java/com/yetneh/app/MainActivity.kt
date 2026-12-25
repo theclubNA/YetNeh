@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
                     onCreateMeetPinAt = viewModel::setMeetPinAt,
                     onClearLongPressedLatLng = viewModel::clearLongPressedLatLng,
                     onShowInviteCodePrompt = viewModel::showInviteCodePrompt,
-                    onDismissInviteCodePrompt = viewModel::dismissInviteCodePrompt,
+                    onMarkInviteCodeHandled = viewModel::markInviteCodeHandled,
                     onJoinInviteCode = viewModel::joinInviteCode,
                     onCreateCrew = { name, code -> viewModel.switchGroup(name, code) },
                 )

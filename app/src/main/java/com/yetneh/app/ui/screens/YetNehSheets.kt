@@ -543,9 +543,9 @@ fun GroupDialog(
 
 @Composable
 fun InviteCodeDialog(
-    onDismiss: () -> Unit,
     onJoinCode: (String) -> Unit,
     onCreateCrew: (String, String) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     var joinCode by remember { mutableStateOf("") }
     var crewName by remember { mutableStateOf("") }
@@ -553,7 +553,7 @@ fun InviteCodeDialog(
     var mode by remember { mutableStateOf("join") } // "join" or "create"
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { /* cannot dismiss until they join or create */ },
         title = {
             Column {
                 Text(
@@ -645,11 +645,6 @@ fun InviteCodeDialog(
                 enabled = if (mode == "join") joinCode.isNotBlank() else crewName.isNotBlank() && newCode.isNotBlank(),
             ) {
                 Text(if (mode == "join") "Join · ጎዳኝ" else "Create · ፍጹም", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(if (mode == "join") "Skip" else "Cancel")
             }
         },
     )
