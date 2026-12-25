@@ -1,4 +1,4 @@
-package com.yetneh.app.widget
+﻿package com.yetneh.app.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -18,7 +18,7 @@ class YetNehWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray,
     ) {
         for (id in appWidgetIds) {
-            updateWidget(context, appWidgetManager, id, isGhostMode = false, liveCount = 2, groupName = "Weekend Crew")
+            updateWidget(context, appWidgetManager, id, isGhostMode = false, liveCount = 0, groupName = "YetNeh")
         }
     }
 
@@ -53,15 +53,24 @@ class YetNehWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
-            views.setTextViewText(R.id.widget_title, "$groupName · የት ነህ?")
-            views.setTextViewText(
-                R.id.widget_subtitle,
-                if (isGhostMode) "Ghost Mode ON" else "$liveCount live right now",
-            )
-            views.setTextViewText(
-                R.id.widget_status_badge,
-                if (isGhostMode) "ተደብቄ" else "አለሁ",
-            )
+
+            val title = if (groupName.isBlank()) "YetNeh" else groupName
+            views.setTextViewText(R.id.widget_title, "$title • የት ነህ?")
+
+            val subtitle = when {
+                isGhostMode -> "Ghost Mode is ON — you are hidden"
+                liveCount > 0 -> "$liveCount friend${if (liveCount == 1) "" else "s"} live now"
+                else -> "No one is live right now"
+            }
+            views.setTextViewText(R.id.widget_subtitle, subtitle)
+
+            val badge = when {
+                isGhostMode -> "GHOST"
+                liveCount > 0 -> "LIVE"
+                else -> "IDLE"
+            }
+            views.setTextViewText(R.id.widget_status_badge, badge)
+
             manager.updateAppWidget(appWidgetId, views)
         }
     }

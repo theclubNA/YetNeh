@@ -247,6 +247,18 @@ service cloud.firestore {
           && isGroupMember(code);
       }
 
+      // Location breadcrumb history (append-only per owner, readable by crew).
+      match /members/{uid}/locationHistory/{pointId} {
+        allow read: if isGroupMember(code);
+        allow create: if request.auth.uid == uid
+          && isGroupMember(code)
+          && request.resource.data.keys().hasOnly(['latitude', 'longitude', 'timestampMillis'])
+          && request.resource.data.latitude is number
+          && request.resource.data.longitude is number
+          && request.resource.data.timestampMillis is int;
+        allow update, delete: if false;
+      }
+
       // Per-viewer exact-coordinate fan-out: only the publisher may write
       // their own exact pin for a specific viewer, never a shared group doc.
       match /viewers/{viewerUid} {

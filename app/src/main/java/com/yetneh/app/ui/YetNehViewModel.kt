@@ -38,6 +38,7 @@ class YetNehViewModel(
     private var messagesJob: Job? = null
     private var meetPinJob: Job? = null
     private var authJob: Job? = null
+    private var locationHistoryJob: Job? = null
     private var lastPublishedAtMillis: Long = 0L
     private var knownRecipientUids: List<String> = emptyList()
     private var syncedInviteCode: String? = null
@@ -115,7 +116,8 @@ class YetNehViewModel(
                 )
             }
             pushWidgetUpdate()
-            if (signedIn && !saved.isSignedIn) {
+            val needsCrew = signedIn && saved.inviteCode == "YET-429"
+            if (needsCrew) {
                 showInviteCodePrompt()
             } else if (signedIn) {
                 startFirestoreSync(_uiState.value.group.inviteCode)
@@ -796,7 +798,19 @@ class YetNehViewModel(
     }
 
     fun selectFriend(friendId: String?) {
-        _uiState.update { it.copy(selectedFriendId = friendId) }
+        _uiState.update { it.copy(selectedFriendId = friendId, selectedFriendLocationHistory = emptyList()) }
+        locationHistoryJob?.cancel()
+        if (friendId == null) return
+        val code = _uiState.value.group.inviteCode
+        locationHistoryJob = viewModelScope.launch {
+            repository.observeLocationHistory(
+                inviteCode = code,
+                friendUid = friendId,
+                onError = { err -> reportSyncError(err, "Could not load location history") },
+            ).collect { points ->
+                _uiState.update { it.copy(selectedFriendLocationHistory = points) }
+            }
+        }
     }
 
     fun updateMyLocation(latitude: Double, longitude: Double, hasPermission: Boolean) {
@@ -926,10 +940,13 @@ class YetNehViewModel(
     fun switchGroup(groupName: String, inviteCode: String) {
         val cleanName = groupName.trim().ifEmpty { "My Crew" }
         val cleanCode = inviteCode.trim().uppercase().ifEmpty { "YET-${(100..999).random()}" }
+        locationHistoryJob?.cancel()
         _uiState.update {
             it.copy(
                 group = FriendGroup(id = "grp_${cleanCode.lowercase()}", name = cleanName, inviteCode = cleanCode),
                 hasJoinedCrew = true,
+                selectedFriendId = null,
+                selectedFriendLocationHistory = emptyList(),
                 toastMessage = "Switched to $cleanName ($cleanCode)",
             )
         }

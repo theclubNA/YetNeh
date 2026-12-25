@@ -45,6 +45,19 @@ interface FriendRepository {
         onError: (Exception) -> Unit,
     ): Flow<MeetPin?>
 
+    /** Observe a friend's recent location breadcrumb trail (last N points). */
+    fun observeLocationHistory(
+        inviteCode: String,
+        friendUid: String,
+        onError: (Exception) -> Unit,
+    ): Flow<List<LocationHistoryPoint>>
+
+    /** Append a single location history point for the signed-in user. */
+    suspend fun appendLocationHistoryPoint(
+        inviteCode: String,
+        point: LocationHistoryPoint,
+    ): Result<Unit>
+
     /** Publishes privacy-resolved group presence plus exact per-friend pins for permitted viewers. */
     suspend fun publishMyPresence(
         inviteCode: String,

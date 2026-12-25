@@ -264,6 +264,16 @@ fun GoogleMapView(
             }
         }
 
+        // Location history trail for selected friend
+        val history = state.selectedFriendLocationHistory
+        if (history.size >= 2) {
+            Polyline(
+                points = history.map { LatLng(it.latitude, it.longitude) },
+                color = Color(0xFF05944F).copy(alpha = 0.6f),
+                width = 6f,
+            )
+        }
+
         // Meet-Here pin
         val meet = state.meetPin
         if (meet != null) {

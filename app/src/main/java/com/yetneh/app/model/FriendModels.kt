@@ -225,6 +225,7 @@ data class YetNehUiState(
     val longPressedLatLng: Pair<Double, Double>? = null,
     val showInviteCodePrompt: Boolean = false,
     val hasJoinedCrew: Boolean = false,
+    val selectedFriendLocationHistory: List<LocationHistoryPoint> = emptyList(),
 ) {
     val visibleFriendsCount: Int
         get() = friends.count { it.hasUsableLocation && it.id !in hiddenFromFriendIds }
@@ -302,3 +303,10 @@ object FriendPalette {
         return MemberColors[(hash and Int.MAX_VALUE) % MemberColors.size]
     }
 }
+
+/** A single breadcrumb point in a friend's recent location trail. */
+data class LocationHistoryPoint(
+    val latitude: Double,
+    val longitude: Double,
+    val timestampMillis: Long,
+)

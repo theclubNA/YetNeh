@@ -340,6 +340,58 @@ class FirebaseYetNehService : FriendRepository {
         awaitClose { reg.remove() }
     }
 
+    override fun observeLocationHistory(
+        inviteCode: String,
+        friendUid: String,
+        onError: (Exception) -> Unit,
+    ): Flow<List<LocationHistoryPoint>> = callbackFlow {
+        val uid = currentUid
+        if (uid == null) {
+            trySend(emptyList())
+            awaitClose { }
+            return@callbackFlow
+        }
+        val reg = db.collection("groups").document(inviteCode.uppercase())
+            .collection("members").document(friendUid)
+            .collection("locationHistory")
+            .orderBy("timestampMillis", Query.Direction.DESCENDING)
+            .limit(30)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) {
+                    error?.let(onError)
+                    return@addSnapshotListener
+                }
+                val points = snapshot.documents.mapNotNull { doc ->
+                    val lat = doc.getDouble("latitude")
+                    val lng = doc.getDouble("longitude")
+                    val ts = doc.getLong("timestampMillis")
+                    if (lat != null && lng != null && ts != null) {
+                        LocationHistoryPoint(lat, lng, ts)
+                    } else null
+                }.sortedBy { it.timestampMillis }
+                trySend(points)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    override suspend fun appendLocationHistoryPoint(
+        inviteCode: String,
+        point: LocationHistoryPoint,
+    ): Result<Unit> = runCatching {
+        val uid = currentUid ?: error("Not signed in")
+        val code = inviteCode.uppercase()
+        db.collection("groups").document(code)
+            .collection("members").document(uid)
+            .collection("locationHistory").document(point.timestampMillis.toString())
+            .set(
+                mapOf(
+                    "latitude" to point.latitude,
+                    "longitude" to point.longitude,
+                    "timestampMillis" to point.timestampMillis,
+                ),
+            ).await()
+    }
+
     override suspend fun publishMyPresence(
         inviteCode: String,
         presence: MyPresence,
@@ -411,6 +463,20 @@ class FirebaseYetNehService : FriendRepository {
                 }
             }
             batch.commit().await()
+        }
+
+        // Append breadcrumb history point (best-effort; do not fail presence publish).
+        if (publicPrecision != LocationPrecision.HIDDEN && !presence.isGhostMode) {
+            runCatching {
+                appendLocationHistoryPoint(
+                    code,
+                    LocationHistoryPoint(
+                        latitude = presence.latitude,
+                        longitude = presence.longitude,
+                        timestampMillis = presence.updatedAtMillis,
+                    ),
+                ).getOrThrow()
+            }
         }
     }
 

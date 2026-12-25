@@ -644,7 +644,7 @@ fun InviteCodeDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                 enabled = if (mode == "join") joinCode.isNotBlank() else crewName.isNotBlank() && newCode.isNotBlank(),
             ) {
-                Text(if (mode == "join") "Join · ጎዳኝ" else "Create · ፍጹም", fontWeight = FontWeight.Bold)
+                Text(if (mode == "join") "Join crew" else "Create crew", fontWeight = FontWeight.Bold)
             }
         },
     )

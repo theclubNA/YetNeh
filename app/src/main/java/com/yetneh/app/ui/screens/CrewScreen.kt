@@ -1,6 +1,7 @@
 package com.yetneh.app.ui.screens
 
 import android.content.ClipData
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,11 +14,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +31,7 @@ import com.yetneh.app.ui.theme.AlertRed
 import com.yetneh.app.ui.theme.LiveGreen
 import com.yetneh.app.ui.theme.UberBlack
 import com.yetneh.app.ui.theme.UberWhite
+import com.yetneh.app.util.QrCodeUtil
 import kotlinx.coroutines.launch
 
 @Composable
@@ -135,6 +139,46 @@ fun CrewScreen(
                         Spacer(Modifier.width(6.dp))
                         Text("Copy", fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+        }
+
+        // QR code for quick crew joining
+        item {
+            val qrBitmap = remember(state.group.inviteCode) {
+                QrCodeUtil.render(state.group.inviteCode, pixelSize = 10, quietZoneModules = 2)
+            }
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "SCAN TO JOIN",
+                        color = Color(0xFF6B7280),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                    )
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = "Invite QR code for ${state.group.inviteCode}",
+                        modifier = Modifier.size(180.dp),
+                    )
+                    Text(
+                        text = state.group.inviteCode,
+                        color = UberBlack,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.sp,
+                    )
                 }
             }
         }

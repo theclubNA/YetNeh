@@ -196,6 +196,13 @@ fun YetNehScreen(
                                     lineHeight = 20.sp,
                                 )
                                 Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick = onShowInviteCodePrompt,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                                ) {
+                                    Text("Enter invite code / Create crew", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
