@@ -19,24 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK platform 37
-        run: |
-          sdkmanager --install "platforms;android-37"
-          yes | sdkmanager --licenses > /dev/null || true
+      # ubuntu-latest images already ship the Android SDK (ANDROID_HOME), platform
+      # android-37.0, build-tools and sdkmanager, so no extra SDK action is needed.
 
       - name: Check required repository secrets
         env:
@@ -73,7 +68,7 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload debug APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: yetneh-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
