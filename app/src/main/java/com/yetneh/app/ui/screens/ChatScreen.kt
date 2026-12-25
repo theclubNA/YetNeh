@@ -24,11 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yetneh.app.model.*
 import com.yetneh.app.ui.theme.LiveGreen
+import com.yetneh.app.ui.theme.MutedText
 import com.yetneh.app.ui.theme.UberBlack
 import com.yetneh.app.ui.theme.UberWhite
 
@@ -507,61 +510,80 @@ private fun ReactionPickerDialog(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    val emojis = listOf("❤️", "🔥", "😂", "👍", "😮", "🥺", "🎉", "🙏", "💯", "😎", "🤔", "👋")
-    var showMore by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val emojis = listOf("❤️", "🔥", "😂", "👍", "😮", "🥺", "🎉", "🙏", "💯", "😎", "🤔", "👋", "🙌", "💪", "🔥", "✨")
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("React with emoji", fontWeight = FontWeight.Bold) },
-        confirmButton = { TextButton(onClick = { onDismiss() }) { Text("Done") } },
-        text = {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 200.dp, max = 400.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(
-                    if (showMore) emojis else emojis.take(6),
-                    key = { it }
-                ) { emoji ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 16.dp)
-                            .clickable { onSelect(emoji); onDismiss() },
-                    ) {
-                        Text(
-                            text = emoji,
-                            fontSize = 24.sp,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                if (!showMore && emojis.size > 6) {
-                    item {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+        Text(
+            text = "React with emoji",
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = "Tap to react to this message",
+            fontSize = 12.sp,
+            color = MutedText,
+        )
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            emojis.chunked(6).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    row.forEach { emoji ->
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 10.dp, horizontal = 16.dp)
-                                .clickable { showMore = true },
+                                .size(56.dp)
+                                .clickable(onClickLabel = "React $emoji") {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(emoji)
+                                    onDismiss()
+                                },
                         ) {
-                            Text(
-                                text = "Show more",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = emoji,
+                                    fontSize = 24.sp,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
                         }
                     }
                 }
             }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onDismiss) {
+                Text("Close", fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
 }
+}
+
+
