@@ -1,0 +1,46 @@
+# Built application files
+*.apk
+*.aar
+*.aab
+*.ap_
+*.dex
+
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+app/build/
+app/release/
+app/debug/
+*.hprof
+
+# Firebase CLI caches & logs
+.firebase/
+firebase-debug.log*
+firebase-debug.*.log*
+
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# Local configuration & secrets (NEVER commit these)
+local.properties
+app/google-services.json
+*.jks
+*.keystore
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+.DS_Store
+Thumbs.db
+captures/
+.externalNativeBuild/
+.cxx/

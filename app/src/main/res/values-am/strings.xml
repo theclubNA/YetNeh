@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">የት ነህ?</string>
+    <string name="tab_map">ካርታ</string>
+    <string name="tab_chat">ቻት</string>
+    <string name="tab_crew">ጓደኞች</string>
+    <string name="tab_settings">ቅንብር</string>
+    <string name="ghost_on_title">ተደብቄያለሁ</string>
+    <string name="ghost_off_title">አለሁ</string>
+    <string name="check_in">ቦታዬን አሳይ</string>
+    <string name="send">ላክ</string>
+    <string name="retry">እንደገና ሞክር</string>
+    <string name="share_invite">የየት ነህ ግብዣ አጋራ</string>
+    <string name="notification_channel">መጥራቶችና እቅዶች</string>
+    <string name="notification_channel_desc">የጓደኞች መጥራት፣ ቻትና የመድረሻ ማሳወቂያ</string>
+</resources>

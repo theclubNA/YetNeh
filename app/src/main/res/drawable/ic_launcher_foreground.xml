@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Architectural white locator ring -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28C41.8,28 32,37.8 32,50C32,64.8 51.3,78.9 52.1,79.5C53.2,80.3 54.8,80.3 55.9,79.5C56.7,78.9 76,64.8 76,50C76,37.8 66.2,28 54,28Z" />
+    <!-- Precision black core -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,50m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- Surgical live green dot -->
+    <path
+        android:fillColor="#05944F"
+        android:pathData="M54,50m-4.2,0a4.2,4.2 0,1 1,8.4 0a4.2,4.2 0,1 1,-8.4 0" />
+</vector>
