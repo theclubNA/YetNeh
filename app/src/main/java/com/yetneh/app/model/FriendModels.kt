@@ -219,6 +219,9 @@ data class YetNehUiState(
     val toastMessage: String? = null,
     val recenterTrigger: Int = 0,
     val fitAllTrigger: Int = 0,
+    val showPrivacyDashboard: Boolean = false,
+    val messageReactions: Map<String, Map<String, Int>> = emptyMap(),
+    val myReactions: Map<String, String> = emptyMap(),
 ) {
     val visibleFriendsCount: Int
         get() = friends.count { it.hasUsableLocation && it.id !in hiddenFromFriendIds }

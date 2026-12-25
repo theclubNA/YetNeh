@@ -792,6 +792,60 @@ class YetNehViewModel(
         _uiState.update { it.copy(fitAllTrigger = it.fitAllTrigger + 1) }
     }
 
+    fun openPrivacyDashboard() {
+        _uiState.update { it.copy(showPrivacyDashboard = true) }
+    }
+
+    fun closePrivacyDashboard() {
+        _uiState.update { it.copy(showPrivacyDashboard = false) }
+    }
+
+    fun toggleReaction(messageId: String, emoji: String) {
+        val state = _uiState.value
+        val currentReactions = state.messageReactions.toMutableMap()
+        val myCurrentReaction = state.myReactions[messageId]
+
+        // If user already reacted with this emoji, remove it
+        if (myCurrentReaction == emoji) {
+            currentReactions[messageId] = (currentReactions[messageId] ?: emptyMap()).toMutableMap().apply {
+                val count = (this[emoji] ?: 1) - 1
+                if (count <= 0) remove(emoji) else this[emoji] = count
+            }
+            val myNext = state.myReactions.toMutableMap()
+            myNext.remove(messageId)
+            _uiState.update {
+                it.copy(
+                    messageReactions = currentReactions.filter { it.value.isNotEmpty() },
+                    myReactions = myNext,
+                )
+            }
+            return
+        }
+
+        // If user reacted with a different emoji, move their reaction
+        if (myCurrentReaction != null) {
+            val prev = (currentReactions[messageId] ?: emptyMap()).toMutableMap()
+            val prevCount = (prev[myCurrentReaction] ?: 1) - 1
+            if (prevCount <= 0) prev.remove(myCurrentReaction) else prev[myCurrentReaction] = prevCount
+            currentReactions[messageId] = prev.filter { it.value > 0 }
+        }
+
+        // Add new reaction
+        val next = (currentReactions[messageId] ?: emptyMap()).toMutableMap()
+        next[emoji] = (next[emoji] ?: 0) + 1
+        currentReactions[messageId] = next
+
+        val myNext = state.myReactions.toMutableMap()
+        myNext[messageId] = emoji
+
+        _uiState.update {
+            it.copy(
+                messageReactions = currentReactions.filter { it.value.isNotEmpty() },
+                myReactions = myNext,
+            )
+        }
+    }
+
     /** Handles an invite deep link (yetneh://join/CODE or https://yetneh.app/join/CODE). */
     fun joinInviteCode(rawCode: String) {
         val code = rawCode.trim().uppercase()

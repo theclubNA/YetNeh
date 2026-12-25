@@ -33,6 +33,7 @@ fun SettingsScreen(
     onSetLanguage: (AppLanguageMode) -> Unit,
     onSetNotifications: (Boolean, Boolean, Boolean) -> Unit,
     onSignOut: () -> Unit,
+    onOpenPrivacyDashboard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showNameDialog by remember { mutableStateOf(false) }
@@ -116,6 +117,12 @@ fun SettingsScreen(
                 subtitle = "Hide friends while you're in Ghost Mode",
                 checked = state.mutualGhostRule,
                 onToggle = onToggleMutual,
+            )
+            SettingsActionRow(
+                title = "Privacy Dashboard",
+                subtitle = "See who can see your exact location",
+                icon = Icons.Rounded.Shield,
+                onClick = onOpenPrivacyDashboard,
             )
         }
 
@@ -256,5 +263,33 @@ private fun SettingsSwitchRow(
             Switch(checked = checked, onCheckedChange = { onToggle() })
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Box(
+            modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
     }
 }

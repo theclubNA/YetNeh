@@ -12,6 +12,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -76,6 +78,9 @@ fun YetNehScreen(
     onDismissOnboarding: () -> Unit,
     onDismissSyncError: () -> Unit,
     onConsumeToast: () -> Unit,
+    onOpenPrivacyDashboard: () -> Unit,
+    onClosePrivacyDashboard: () -> Unit,
+    onToggleReaction: (String, String) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboard.current
@@ -196,6 +201,10 @@ fun YetNehScreen(
                         onRecenter = onRecenter,
                         onFitAll = onFitAll,
                         onRequestLocation = onRequestLocation,
+                        onCheckIn = { note, emoji, duration ->
+                            onCheckIn(note, emoji, duration)
+                            showCheckInDialog = false
+                        },
                     )
 
                     AppTab.CHAT -> ChatScreen(
@@ -210,6 +219,10 @@ fun YetNehScreen(
                         },
                         onRetryFailed = onRetryFailedMessages,
                         onJumpToMap = onJumpToMapFromChat,
+                        onToggleReaction = { messageId, emoji ->
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleReaction(messageId, emoji)
+                        },
                     )
 
                     AppTab.CREW -> CrewScreen(
@@ -236,6 +249,7 @@ fun YetNehScreen(
                         onSetLanguage = onSetLanguageMode,
                         onSetNotifications = onSetNotifications,
                         onSignOut = onSignOut,
+                        onOpenPrivacyDashboard = onOpenPrivacyDashboard,
                     )
                 }
                 }
@@ -351,6 +365,43 @@ fun YetNehScreen(
             },
         )
     }
+
+    if (state.showPrivacyDashboard) {
+        PrivacyDashboardScreen(
+            state = state,
+            onToggleGhostMode = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onToggleGhostMode()
+            },
+            onToggleFuzzy = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleFuzzy()
+            },
+            onToggleMutual = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleMutual()
+            },
+            onToggleHideFriend = { friendId ->
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleHideFriend(friendId)
+            },
+            onSelectTimedGhost = { duration ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSelectTimedGhost(duration)
+            },
+            onDismiss = onClosePrivacyDashboard,
+            onCopyCode = { code ->
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Invite code", code)))
+                }
+            },
+            onSwitchGroup = { name, code ->
+                onSwitchGroup(name, code)
+                onClosePrivacyDashboard()
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 @Composable
@@ -455,7 +506,9 @@ private fun MapTabContent(
     onRecenter: () -> Unit,
     onFitAll: () -> Unit,
     onRequestLocation: () -> Unit,
+    onCheckIn: (String, String, ShareDuration) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     Box(modifier = Modifier.fillMaxSize()) {
         GoogleMapView(
             state = state,
@@ -667,6 +720,42 @@ private fun MapTabContent(
                         onRsvp = onUpdateMeetRsvp,
                         onClear = onClearMeetPin,
                         onClose = { onSetShowMeetCard(false) },
+                    )
+                }
+            }
+
+            // Status quick-select chips
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp),
+            ) {
+                items(DefaultStatusPresets) { preset ->
+                    val isActive = state.myStatusEmoji == preset.emoji && state.myStatus == preset.label
+                    FilterChip(
+                        selected = isActive,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCheckIn(preset.label, preset.emoji, ShareDuration.CHECK_IN)
+                        },
+                        label = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = preset.emoji,
+                                    fontSize = 12.sp,
+                                )
+                                Text(
+                                    text = preset.label,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        },
+                        modifier = Modifier.size(70.dp, 40.dp),
                     )
                 }
             }

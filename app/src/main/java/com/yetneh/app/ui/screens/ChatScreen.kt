@@ -1,5 +1,9 @@
 package com.yetneh.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AddReaction
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.*
@@ -34,10 +39,12 @@ fun ChatScreen(
     onShareLocation: () -> Unit,
     onRetryFailed: () -> Unit,
     onJumpToMap: (String?) -> Unit,
+    onToggleReaction: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var draft by remember { mutableStateOf("") }
     var filterPlansOnly by remember { mutableStateOf(false) }
+    var reactionPickerMessageId by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
     val displayedMessages = remember(state.messages, filterPlansOnly) {
@@ -163,12 +170,21 @@ fun ChatScreen(
                 }
             } else {
                 items(displayedMessages, key = { it.id }) { msg ->
+                    val msgReactions = state.messageReactions[msg.id] ?: emptyMap()
+                    val myReaction = state.myReactions[msg.id]
+
                     ChatBubbleRow(
                         msg = msg,
                         onOpenLocation = {
                             val friendId = if (msg.isMe) null else msg.senderId
                             onJumpToMap(friendId)
                         },
+                        onToggleReaction = { id, emoji ->
+                            onToggleReaction(id, emoji)
+                        },
+                        reactions = msgReactions,
+                        myReaction = myReaction,
+                        onReactionPicker = { reactionPickerMessageId = msg.id },
                     )
                 }
             }
@@ -266,6 +282,22 @@ fun ChatScreen(
                 }
             }
         }
+
+        AnimatedVisibility(
+            visible = reactionPickerMessageId != null,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(150)),
+        ) {
+            val msgId = reactionPickerMessageId ?: return@AnimatedVisibility
+            val msg = displayedMessages.firstOrNull { it.id == msgId } ?: return@AnimatedVisibility
+            ReactionPickerDialog(
+                onDismiss = { reactionPickerMessageId = null },
+                onSelect = { emoji ->
+                    onToggleReaction(msgId, emoji)
+                    reactionPickerMessageId = null
+                },
+            )
+        }
     }
 }
 
@@ -294,7 +326,13 @@ private fun FilterSegment(
 private fun ChatBubbleRow(
     msg: ChatMessage,
     onOpenLocation: () -> Unit,
+    onToggleReaction: (String, String) -> Unit,
+    reactions: Map<String, Int>,
+    myReaction: String?,
+    onReactionPicker: () -> Unit,
 ) {
+    val reactionEmojis = listOf("❤️", "🔥", "😂", "👍", "😮", "🥺")
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (msg.isMe) Arrangement.End else Arrangement.Start,
@@ -380,7 +418,9 @@ private fun ChatBubbleRow(
                         bottomEnd = if (msg.isMe) 4.dp else 18.dp,
                     ),
                     color = if (msg.isMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.widthIn(max = 270.dp),
+                    modifier = Modifier
+                        .widthIn(max = 270.dp)
+                        .clickable(onClickLabel = "Add reaction") { onReactionPicker() },
                 ) {
                     Text(
                         text = msg.text,
@@ -388,6 +428,51 @@ private fun ChatBubbleRow(
                         fontSize = 14.sp,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     )
+                }
+            }
+
+            // Reaction bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = if (msg.isMe) 4.dp else 34.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (msg.isMe) Arrangement.End else Arrangement.Start,
+            ) {
+                if (reactions.isNotEmpty()) {
+                    reactions.entries.forEach { (emoji, count) ->
+                        val isMine = myReaction == emoji
+                        Row(
+                            modifier = Modifier
+                                .clickable { onToggleReaction(msg.id, emoji) }
+                                .padding(vertical = 2.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = emoji,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(horizontal = 2.dp),
+                            )
+                            Text(
+                                text = "$count${if (isMine) " · You" else ""}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                if (msg.isMe || myReaction != null || reactions.isNotEmpty()) {
+                    IconButton(
+                        onClick = onReactionPicker,
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AddReaction,
+                            contentDescription = "Add reaction",
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
 
@@ -411,8 +496,72 @@ private fun ChatBubbleRow(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = if (msg.isMe) 4.dp else 34.dp),
             )
         }
     }
+}
+
+@Composable
+private fun ReactionPickerDialog(
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val emojis = listOf("❤️", "🔥", "😂", "👍", "😮", "🥺", "🎉", "🙏", "💯", "😎", "🤔", "👋")
+    var showMore by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("React with emoji", fontWeight = FontWeight.Bold) },
+        confirmButton = { TextButton(onClick = { onDismiss() }) { Text("Done") } },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 200.dp, max = 400.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(
+                    if (showMore) emojis else emojis.take(6),
+                    key = { it }
+                ) { emoji ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 10.dp, horizontal = 16.dp)
+                            .clickable { onSelect(emoji); onDismiss() },
+                    ) {
+                        Text(
+                            text = emoji,
+                            fontSize = 24.sp,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                if (!showMore && emojis.size > 6) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp, horizontal = 16.dp)
+                                .clickable { showMore = true },
+                        ) {
+                            Text(
+                                text = "Show more",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

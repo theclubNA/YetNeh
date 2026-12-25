@@ -173,6 +173,9 @@ class MainActivity : ComponentActivity() {
                     onRequestLocation = ::requestLocationPermissions,
                     onDismissOnboarding = viewModel::dismissOnboarding,
                     onConsumeToast = viewModel::consumeToast,
+                    onOpenPrivacyDashboard = viewModel::openPrivacyDashboard,
+                    onClosePrivacyDashboard = viewModel::closePrivacyDashboard,
+                    onToggleReaction = viewModel::toggleReaction,
                 )
             }
         }
