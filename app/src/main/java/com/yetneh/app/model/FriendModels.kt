@@ -222,6 +222,8 @@ data class YetNehUiState(
     val showPrivacyDashboard: Boolean = false,
     val messageReactions: Map<String, Map<String, Int>> = emptyMap(),
     val myReactions: Map<String, String> = emptyMap(),
+    val longPressedLatLng: Pair<Double, Double>? = null,
+    val showInviteCodePrompt: Boolean = false,
 ) {
     val visibleFriendsCount: Int
         get() = friends.count { it.hasUsableLocation && it.id !in hiddenFromFriendIds }

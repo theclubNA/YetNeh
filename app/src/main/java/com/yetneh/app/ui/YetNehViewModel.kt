@@ -114,7 +114,11 @@ class YetNehViewModel(
                 )
             }
             pushWidgetUpdate()
-            if (signedIn) startFirestoreSync(_uiState.value.group.inviteCode)
+            if (signedIn && !saved.isSignedIn) {
+                showInviteCodePrompt()
+            } else if (signedIn) {
+                startFirestoreSync(_uiState.value.group.inviteCode)
+            }
         }
     }
 
@@ -707,6 +711,60 @@ class YetNehViewModel(
         }
     }
 
+    fun setLongPressedLatLng(lat: Double, lng: Double) {
+        _uiState.update { it.copy(longPressedLatLng = lat to lng) }
+    }
+
+    fun clearLongPressedLatLng() {
+        _uiState.update { it.copy(longPressedLatLng = null) }
+    }
+
+    fun setMeetPinAt(title: String, timeLabel: String, lat: Double, lng: Double) {
+        val state = _uiState.value
+        val uid = repository.currentUid.orEmpty()
+        val pin = MeetPin(
+            id = "meet_${System.currentTimeMillis()}",
+            title = title.trim().ifEmpty { "Hangout Spot" },
+            timeLabel = timeLabel.trim().ifEmpty { "Today" },
+            latitude = lat,
+            longitude = lng,
+            createdBy = state.myName,
+            createdByUid = uid,
+            createdAtMillis = System.currentTimeMillis(),
+            rsvps = mapOf(uid to MeetRsvp.IN.name),
+            myRsvp = MeetRsvp.IN,
+            inCount = 1,
+            otwCount = 0,
+        )
+        val chatCard = ChatMessage(
+            id = newMessageId("m_plan"),
+            senderId = uid,
+            senderName = state.myName,
+            senderInitials = state.myName.take(2).uppercase(),
+            senderColorHex = FriendPalette.forUid(uid),
+            text = "${pin.title} · ${pin.timeLabel}",
+            timestampMillis = System.currentTimeMillis(),
+            isMe = true,
+            type = ChatMessageType.MEET_PLAN,
+            attachedLatitude = pin.latitude,
+            attachedLongitude = pin.longitude,
+            attachedLabel = pin.title,
+            deliveryStatus = ChatDeliveryStatus.SENDING,
+        )
+        _uiState.update {
+            it.copy(
+                meetPin = pin,
+                longPressedLatLng = null,
+                toastMessage = "Meet pin dropped: ${pin.title}",
+            )
+        }
+        enqueueAndSendMessage(chatCard)
+        viewModelScope.launch {
+            repository.setMeetPin(_uiState.value.group.inviteCode, pin)
+                .onFailure { reportSyncError(it, "Could not save meet pin") }
+        }
+    }
+
     fun updateMeetRsvp(rsvp: MeetRsvp) {
         val current = _uiState.value.meetPin ?: return
         val uid = repository.currentUid.orEmpty()
@@ -798,6 +856,14 @@ class YetNehViewModel(
 
     fun closePrivacyDashboard() {
         _uiState.update { it.copy(showPrivacyDashboard = false) }
+    }
+
+    fun showInviteCodePrompt() {
+        _uiState.update { it.copy(showInviteCodePrompt = true) }
+    }
+
+    fun dismissInviteCodePrompt() {
+        _uiState.update { it.copy(showInviteCodePrompt = false) }
     }
 
     fun toggleReaction(messageId: String, emoji: String) {

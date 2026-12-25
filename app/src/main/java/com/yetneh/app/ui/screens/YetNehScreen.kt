@@ -81,6 +81,13 @@ fun YetNehScreen(
     onOpenPrivacyDashboard: () -> Unit,
     onClosePrivacyDashboard: () -> Unit,
     onToggleReaction: (String, String) -> Unit,
+    onMapLongClick: (Double, Double) -> Unit,
+    onCreateMeetPinAt: (String, String, Double, Double) -> Unit,
+    onClearLongPressedLatLng: () -> Unit,
+    onShowInviteCodePrompt: () -> Unit,
+    onDismissInviteCodePrompt: () -> Unit,
+    onJoinInviteCode: (String) -> Unit,
+    onCreateCrew: (String, String) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboard.current
@@ -204,6 +211,11 @@ fun YetNehScreen(
                         onCheckIn = { note, emoji, duration ->
                             onCheckIn(note, emoji, duration)
                             showCheckInDialog = false
+                        },
+                        onMapLongClick = { lat, lng ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onMapLongClick(lat, lng)
+                            showMeetDialog = true
                         },
                     )
 
@@ -332,7 +344,12 @@ fun YetNehScreen(
         MeetHereDialog(
             onDismiss = { showMeetDialog = false },
             onCreate = { title, timeLabel ->
-                onCreateMeetPin(title, timeLabel)
+                state.longPressedLatLng?.let { (lat, lng) ->
+                    onCreateMeetPinAt(title, timeLabel, lat, lng)
+                    onClearLongPressedLatLng()
+                } ?: run {
+                    onCreateMeetPin(title, timeLabel)
+                }
                 showMeetDialog = false
                 showMeetCard = true
             },
@@ -400,6 +417,20 @@ fun YetNehScreen(
                 onClosePrivacyDashboard()
             },
             modifier = Modifier.fillMaxSize(),
+        )
+    }
+
+    if (state.showInviteCodePrompt) {
+        InviteCodeDialog(
+            onDismiss = onDismissInviteCodePrompt,
+            onJoinCode = { code ->
+                onDismissInviteCodePrompt()
+                onJoinInviteCode(code)
+            },
+            onCreateCrew = { name, code ->
+                onDismissInviteCodePrompt()
+                onCreateCrew(name, code)
+            },
         )
     }
 }
@@ -507,6 +538,7 @@ private fun MapTabContent(
     onFitAll: () -> Unit,
     onRequestLocation: () -> Unit,
     onCheckIn: (String, String, ShareDuration) -> Unit,
+    onMapLongClick: (Double, Double) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     Box(modifier = Modifier.fillMaxSize()) {
@@ -524,6 +556,10 @@ private fun MapTabContent(
             onMapTap = {
                 onSelectFriend(null)
                 onSetShowMeetCard(false)
+            },
+            onMapLongClick = { latLng ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onMapLongClick(latLng.latitude, latLng.longitude)
             },
             modifier = Modifier.fillMaxSize(),
         )

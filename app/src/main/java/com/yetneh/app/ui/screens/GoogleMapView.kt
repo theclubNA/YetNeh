@@ -66,6 +66,7 @@ fun GoogleMapView(
     onClusterClick: (List<FriendLocation>) -> Unit,
     onMeetPinClick: () -> Unit,
     onMapTap: () -> Unit,
+    onMapLongClick: (com.google.android.gms.maps.model.LatLng) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -158,6 +159,7 @@ fun GoogleMapView(
             mapToolbarEnabled = false,
         ),
         onMapClick = { onMapTap() },
+        onMapLongClick = { latLng -> onMapLongClick(latLng) },
     ) {
         // Approximate area (~500m) privacy circle
         if (!state.isGhostMode && state.fuzzyLocationEnabled) {

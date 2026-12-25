@@ -540,3 +540,117 @@ fun GroupDialog(
         },
     )
 }
+
+@Composable
+fun InviteCodeDialog(
+    onDismiss: () -> Unit,
+    onJoinCode: (String) -> Unit,
+    onCreateCrew: (String, String) -> Unit,
+) {
+    var joinCode by remember { mutableStateOf("") }
+    var crewName by remember { mutableStateOf("") }
+    var newCode by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf("join") } // "join" or "create"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(
+                    text = if (mode == "join") "Join a Crew" else "Create a Crew",
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = if (mode == "join") "Enter an invite code to join your crew's live map." else "Pick a name and code for your new crew.",
+                    fontSize = 12.sp,
+                    color = MutedText,
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (mode == "join") {
+                    OutlinedTextField(
+                        value = joinCode,
+                        onValueChange = { joinCode = it },
+                        label = { Text("Invite code (e.g. YET-429)") },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = { mode = "create" },
+                        modifier = Modifier.align(Alignment.Start),
+                    ) {
+                        Text("Don't have a code? Create a crew →")
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = crewName,
+                        onValueChange = { crewName = it },
+                        label = { Text("Crew name (e.g. Weekend Crew)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = newCode,
+                        onValueChange = { newCode = it },
+                        label = { Text("Invite code (e.g. YET-999)") },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = "Only people with this code can see your crew's pins.",
+                        fontSize = 11.sp,
+                        color = MutedText,
+                    )
+                    TextButton(
+                        onClick = { mode = "join" },
+                        modifier = Modifier.align(Alignment.Start),
+                    ) {
+                        Text("← Already have a code?")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (mode == "join") {
+                        val clean = joinCode.trim().uppercase()
+                        if (clean.isNotEmpty()) {
+                            onJoinCode(clean)
+                            onDismiss()
+                        }
+                    } else {
+                        val cleanName = crewName.trim().ifEmpty { "My Crew" }
+                        val cleanCode = newCode.trim().uppercase().ifEmpty { "YET-${(100..999).random()}" }
+                        if (Regex("^[A-Z0-9-]{3,24}$").matches(cleanCode)) {
+                            onCreateCrew(cleanName, cleanCode)
+                            onDismiss()
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                enabled = if (mode == "join") joinCode.isNotBlank() else crewName.isNotBlank() && newCode.isNotBlank(),
+            ) {
+                Text(if (mode == "join") "Join · ጎዳኝ" else "Create · ፍጹም", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(if (mode == "join") "Skip" else "Cancel")
+            }
+        },
+    )
+}

@@ -139,10 +139,13 @@ fun CrewScreen(
             }
         }
 
+        // Active members only (ghosted/previous members are hidden from the crew list)
+        val activeFriends = state.friends.filter { !it.isGhosted }
+
         // Members header
         item {
             Text(
-                text = "MEMBERS",
+                text = "MEMBERS · ${activeFriends.size} active",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp,
@@ -151,7 +154,7 @@ fun CrewScreen(
         }
 
         // Member rows or clean empty state
-        if (state.friends.isEmpty()) {
+        if (activeFriends.isEmpty()) {
             item {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -162,16 +165,30 @@ fun CrewScreen(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text("No friends here yet", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(
-                            text = "Share code ${state.group.inviteCode} so friends join your live map.",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (state.friends.isNotEmpty()) {
+                            Text(
+                                "Everyone is in Ghost Mode",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Flip Ghost Mode off (አለሁ) to reappear on the map.",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Text("No friends here yet", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(
+                                text = "Share code ${state.group.inviteCode} so friends join your live map.",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
-        } else items(state.friends, key = { it.id }) { friend ->
+        } else items(activeFriends, key = { it.id }) { friend ->
             val dist = formatDistance(
                 distanceKm(state.myLatitude, state.myLongitude, friend.latitude, friend.longitude)
             )

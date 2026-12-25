@@ -176,6 +176,13 @@ class MainActivity : ComponentActivity() {
                     onOpenPrivacyDashboard = viewModel::openPrivacyDashboard,
                     onClosePrivacyDashboard = viewModel::closePrivacyDashboard,
                     onToggleReaction = viewModel::toggleReaction,
+                    onMapLongClick = { lat, lng -> viewModel.setLongPressedLatLng(lat, lng) },
+                    onCreateMeetPinAt = viewModel::setMeetPinAt,
+                    onClearLongPressedLatLng = viewModel::clearLongPressedLatLng,
+                    onShowInviteCodePrompt = viewModel::showInviteCodePrompt,
+                    onDismissInviteCodePrompt = viewModel::dismissInviteCodePrompt,
+                    onJoinInviteCode = viewModel::joinInviteCode,
+                    onCreateCrew = { name, code -> viewModel.switchGroup(name, code) },
                 )
             }
         }
