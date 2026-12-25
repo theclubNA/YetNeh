@@ -64,6 +64,31 @@ Deep links use the `yetneh` scheme, e.g. `yetneh://join/YET-429`, to open an inv
 - **Debug APK:** `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` (or **Build → Build Bundle(s) / APK(s) → Build APK(s)**). Upload it to a **GitHub Release** so friends can install it without building the project.
 - **Release APK:** `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`; a signed copy is also kept at `app/release/app-release.apk`. See [DEPLOYMENT.md](DEPLOYMENT.md) for the full release checklist.
 
+## Continuous Integration & Releases (GitHub Actions)
+
+[`.github/workflows/android.yml`](.github/workflows/android.yml) runs on every push to `main` and every `v*` tag:
+
+- runs the unit tests (`testDebugUnitTest`) and builds the debug APK (`assembleDebug`),
+- uploads `yetneh-debug-apk` as a downloadable workflow artifact,
+- on `v*` tags, publishes a GitHub Release with the APK attached.
+
+The workflow needs these **repository secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Required | Value |
+| --- | --- | --- |
+| `GOOGLE_SERVICES_JSON` | yes | Full contents of your `app/google-services.json` |
+| `MAPS_API_KEY` | recommended | Your Google Maps SDK for Android key (blank builds a map-less APK) |
+| `DEBUG_KEYSTORE_BASE64` | optional | Base64 of a fixed debug keystore: `base64 -w0 ~/.android/debug.keystore` |
+
+> **Google Sign-In note:** CI builds the debug APK with a generated debug keystore unless `DEBUG_KEYSTORE_BASE64` is provided. To keep Google Sign-In working in CI artifacts, add the fixed keystore's SHA-1 to Firebase (**Project settings → Your apps → SHA certificate fingerprints**) and refresh the `GOOGLE_SERVICES_JSON` secret. Email/Password and Guest sign-in work regardless.
+
+Cutting a release:
+
+```bash
+git tag -a v1.0.0 -m "YetNeh 1.0.0"
+git push origin v1.0.0
+```
+
 ## Testing
 
 1. Install the APK on **two phones** and sign in with two different accounts (Google, Email/Password, or Guest).
